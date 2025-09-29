@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тренажер английских слов</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 2.2rem;
+        }
+
+        .instructions {
+            color: #34495e;
+            max-width: 600px;
+            margin: 0 auto 20px;
+            line-height: 1.5;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 20px;
+            width: 100%;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .card {
+            height: 200px;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            border-radius: 12px;
+        }
+
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 12px;
+            padding: 15px;
+        }
+
+        .card-front {
+            background-color: #ffffff;
+            color: #2c3e50;
+            border: 2px solid #e0e0e0;
+        }
+
+        .card-back {
+            background-color: #3498db;
+            color: white;
+            transform: rotateY(180deg);
+        }
+
+        .word {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .hint {
+            font-size: 0.9rem;
+            opacity: 0.7;
+        }
+
+        .card:hover .card-front {
+            background-color: #f8f9fa;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .card:hover .card-back {
+            background-color: #2980b9;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .stats {
+            margin-top: 30px;
+            background-color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .stats p {
+            margin: 5px 0;
+            color: #2c3e50;
+            font-size: 1.1rem;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+                gap: 15px;
+            }
+            
+            .card {
+                height: 180px;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 10px;
+            }
+            
+            .card {
+                height: 150px;
+            }
+            
+            .word {
+                font-size: 1.2rem;
+            }
+            
+            .hint {
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Тренажер английских слов</h1>
+        <p class="instructions">Нажмите на карточку, чтобы увидеть перевод слова на английский язык. Нажмите снова, чтобы вернуться к русскому варианту.</p>
+    </div>
+
+    <div class="container" id="cardsContainer">
+        <!-- Карточки будут сгенерированы с помощью JavaScript -->
+    </div>
+
+    <div class="stats">
+        <p>Карточек изучено: <span id="flippedCount">0</span>/12</p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const words = [
+                { russian: "Кошка", english: "Cat" },
+                { russian: "Собака", english: "Dog" },
+                { russian: "Слон", english: "Elephant" },
+                { russian: "Медведь", english: "Bear" },
+                { russian: "Мышь", english: "Mouse" },
+                { russian: "Жираф", english: "Giraffe" },
+                { russian: "Корова", english: "Cow" },
+                { russian: "Лошадь", english: "Horse" },
+                { russian: "Тигр", english: "Tiger" },
+                { russian: "Лев", english: "Lion" },
+                { russian: "Зебра", english: "Zebra" },
+                { russian: "Обезьяна", english: "Monkey" }
+            ];
+
+            const cardsContainer = document.getElementById('cardsContainer');
+            const flippedCountElement = document.getElementById('flippedCount');
+            let flippedCount = 0;
+            const flippedCards = new Set();
+
+            // Перемешиваем слова для разнообразия
+            words.sort(() => Math.random() - 0.5);
+
+            // Создаем карточки
+            words.forEach((word, index) => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.dataset.index = index;
+
+                card.innerHTML = `
+                    <div class="card-inner">
+                        <div class="card-front">
+                            <div class="word">${word.russian}</div>
+                            <div class="hint">Нажмите, чтобы перевернуть</div>
+                        </div>
+                        <div class="card-back">
+                            <div class="word">${word.english}</div>
+                            <div class="hint">Нажмите, чтобы вернуться</div>
+                        </div>
+                    </div>
+                `;
+
+                card.addEventListener('click', function() {
+                    this.classList.toggle('flipped');
+                    
+                    // Обновляем счетчик перевернутых карточек
+                    if (this.classList.contains('flipped')) {
+                        flippedCards.add(index);
+                    } else {
+                        flippedCards.delete(index);
+                    }
+                    
+                    flippedCount = flippedCards.size;
+                    flippedCountElement.textContent = flippedCount;
+                });
+
+                cardsContainer.appendChild(card);
+            });
+        });
+    </script>
+</body>
+</html>
